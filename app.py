@@ -4,9 +4,9 @@ from io import BytesIO
 from docx import Document
 
 # -------------------------------------------------
-# 1. GOOGLE GEMINI KEY
+# 1. GOOGLE GEMINI KEY  (back end unchanged)
 # -------------------------------------------------
-GEMINI_API_KEY ="AIzaSyA7qaOfmCU5hxsHY1Zytuq7tqo0LLDKKg8" 
+GEMINI_API_KEY = "AIzaSyA7qaOfmCU5hxsHY1Zytuq7tqo0LLDKKg8"
 ORDERED_MODELS = []
 
 
@@ -230,7 +230,7 @@ def call_gemini(prompt):
         if ok:
             return ok
         last = err
-        # if it's overloaded, try next; otherwise stop
+        # if it is overloaded, try next, otherwise stop
         if "OVERLOADED" not in err:
             break
 
@@ -252,42 +252,154 @@ def make_doc(text, name):
 
 
 # -------------------------------------------------
-# 8. STREAMLIT UI
+# 8. STREAMLIT UI  (only UI changed)
 # -------------------------------------------------
 def main():
-    st.title("Recruiter Fit Gap Analysis (Gemini 2.x)")
+    # Page config
+    st.set_page_config(
+        page_title="AI Fit Gap Agent",
+        layout="centered"
+    )
+
+    # Custom CSS theme
+    primary_blue = "#93C5FD"   # Light Sky Blue
+    primary_orange = "#FDBA74" # Soft Orange
+
+    custom_css = f"""
+    <style>
+        /* Background */
+        .stApp {{
+            background: linear-gradient(135deg, rgba(147,197,253,0.18), rgba(253,186,116,0.12));
+            color: #0f172a;
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }}
+
+        /* Center main block */
+        .main-card {{
+            background: #ffffff;
+            padding: 24px 28px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(15,23,42,0.12);
+            border: 1px solid rgba(148,163,184,0.35);
+        }}
+
+        /* Title */
+        .app-title {{
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }}
+        .app-subtitle {{
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 20px;
+        }}
+
+        /* Buttons */
+        .stButton > button {{
+            background: {primary_blue};
+            color: #0f172a;
+            border-radius: 999px;
+            border: 1px solid rgba(15,23,42,0.08);
+            padding: 0.5rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.15s ease-in-out;
+        }}
+        .stButton > button:hover {{
+            background: {primary_orange};
+            border-color: rgba(15,23,42,0.18);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15,23,42,0.18);
+        }}
+
+        /* Download button */
+        .stDownloadButton > button {{
+            background: {primary_orange};
+            color: #0f172a;
+            border-radius: 999px;
+            border: 1px solid rgba(15,23,42,0.10);
+            padding: 0.45rem 1.3rem;
+            font-weight: 600;
+        }}
+        .stDownloadButton > button:hover {{
+            background: {primary_blue};
+            box-shadow: 0 4px 12px rgba(15,23,42,0.16);
+        }}
+
+        /* File upload label tweak */
+        .uploadedFile {{
+            border-radius: 10px !important;
+        }}
+
+        /* Section headings */
+        h3, h2 {{
+            color: #0f172a;
+        }}
+
+        /* Result block */
+        .result-box {{
+            padding: 16px 18px;
+            border-radius: 12px;
+            background: rgba(148,163,184,0.06);
+            border: 1px solid rgba(148,163,184,0.45);
+        }}
+    </style>
+    """
+    st.markdown(custom_css, unsafe_allow_html=True)
+
+    # Layout
+    st.markdown('<div class="main-card">', unsafe_allow_html=True)
+
+    st.markdown(
+        """
+        <div class="app-title">AI Fit Gap Agent</div>
+        <div class="app-subtitle">
+            Upload a job description and a candidate resume.  
+            The agent will generate a detailed fit–gap analysis in your preferred format.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     c1, c2 = st.columns(2)
     with c1:
-        jd = st.file_uploader("Job Description", ["pdf", "docx", "txt"])
+        st.markdown("**Job Description**")
+        jd = st.file_uploader("Upload JD (PDF / DOCX / TXT)", ["pdf", "docx", "txt"], label_visibility="collapsed")
     with c2:
-        res = st.file_uploader("Candidate Resume", ["pdf", "docx", "txt"])
+        st.markdown("**Candidate Resume**")
+        res = st.file_uploader("Upload Resume (PDF / DOCX / TXT)", ["pdf", "docx", "txt"], label_visibility="collapsed")
 
-    if st.button("Analyse"):
+    st.markdown("")  # small spacing
+
+    if st.button("Run Fit Gap Analysis"):
         if not jd or not res:
             st.error("Please upload both JD and Resume.")
+            st.markdown("</div>", unsafe_allow_html=True)
             return
 
-        with st.spinner("Reading files..."):
+        with st.spinner("Reading files and preparing prompt..."):
             jd_text = read_file(jd)
             res_text = read_file(res)
             name = guess_name(res_text)
             prompt = build_prompt(jd_text, res_text)
 
-        with st.spinner("Talking to Gemini…"):
+        with st.spinner("Talking to Gemini, this may take a few seconds..."):
             output = call_gemini(prompt)
 
-        st.subheader("FIT GAP RESULT")
-        # Use markdown so headings and table render cleanly
+        st.markdown("### Fit Gap Result")
+        st.markdown('<div class="result-box">', unsafe_allow_html=True)
         st.markdown(output)
+        st.markdown('</div>', unsafe_allow_html=True)
 
         docx = make_doc(output, name)
         st.download_button(
-            "Download Word File",
+            "Download Word Report",
             data=docx,
             file_name=f"FitGap_{name}.docx",
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         )
+
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 if __name__ == "__main__":
