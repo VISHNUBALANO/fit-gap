@@ -6,7 +6,7 @@ from docx import Document
 # -------------------------------------------------
 # 1. GOOGLE GEMINI KEY
 # -------------------------------------------------
-GEMINI_API_KEY = st.secrets["AIzaSyA7qaOfmCU5hxsHY1Zytuq7tqo0LLDKKg8"] 
+GEMINI_API_KEY ="AIzaSyA7qaOfmCU5hxsHY1Zytuq7tqo0LLDKKg8" 
 ORDERED_MODELS = []
 
 
